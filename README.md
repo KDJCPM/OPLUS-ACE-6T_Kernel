@@ -1,5 +1,8 @@
 # OPLUS-ACE-6T_Kernel
 
+[![Build](https://github.com/KDJCPM/OPLUS-ACE-6T_Kernel/actions/workflows/build.yml/badge.svg)](https://github.com/KDJCPM/OPLUS-ACE-6T_Kernel/actions/workflows/build.yml)
+[![Release](https://img.shields.io/github/v/release/KDJCPM/OPLUS-ACE-6T_Kernel?label=AK3)](https://github.com/KDJCPM/OPLUS-ACE-6T_Kernel/releases)
+
 > 一加 ACE 6T（PLR110 / sm8845 / canoe）**6.12.38** 内核云端编译项目
 > Droidspaces 完整容器支持 · KernelSU Next（可选）· SUSFS（自动获取）· AK3 刷机包
 > **全部编译在 GitHub Actions 完成，无需本地环境**
@@ -13,10 +16,12 @@ AnyKernel3（AK3）刷机包，通过 GitHub Actions 一键云编译。
 
 * 目标设备：一加 ACE 6T（PLR110，骁龙 8 系 sm8845，代号 canoe / sun）
 * 目标内核：`6.12.38`（Android 16 / ColorOS 16）
-* 内核源码（跟随官方分支）：
-  * `OnePlusOSS/android_kernel_common_oneplus_sm8845` → `oneplus/sm8845_b_16.0.0_ace_6t`
-  * 参考：`OnePlusOSS/android_kernel_modules_and_devicetree_oneplus_sm8845`
-  * 参考：`OnePlusOSS/android_kernel_oneplus_sm8845`
+* 内核源码（官方 OnePlusOSS，分支 `oneplus/sm8845_b_16.0.0_ace_6t`）：
+  * **本项目直接编译**：`OnePlusOSS/android_kernel_common_oneplus_sm8845`（即 boot 内的 GKI/OKI common 内核 Image）
+  * 厂商模块 / 设备树源码（本项目的 AK3 只替换 boot 的 Image，不重新打包 vendor_dlkm，
+    厂商模块保持官方版本以维持 kABI 兼容，故无需编译这两者；如需完整重编模块可自行接入）：
+    `OnePlusOSS/android_kernel_modules_and_devicetree_oneplus_sm8845`、
+    `OnePlusOSS/android_kernel_oneplus_sm8845`
 * 编译方式：GitHub Actions（`ubuntu-24.04`）+ AOSP LLVM/Clang 19 + Rust 1.82.0 +
   `make gki_defconfig && make Image`（与参考工程 cctv18 相同的成熟编译链路）
 * 产物：`AK3_OP-ACE-6T_android16-6.12.38_<KSU>_SUSFS<true/false>_<时间>.zip`
@@ -28,9 +33,10 @@ AnyKernel3（AK3）刷机包，通过 GitHub Actions 一键云编译。
 
 ## 验证状态（2026-11-29）
 
-本项目已通过真实 GitHub Actions 流水线验证（Run
-[`46230411089`](https://github.com/KDJCPM/OPLUS-ACE-6T_Kernel/actions/runs/46230411089)，
-提交 `dd7baa1`，`workflow_dispatch` 默认参数：KernelSU Next + SUSFS + Droidspaces full）：
+本项目已通过真实 GitHub Actions 流水线多次验证，最终验证 Run
+[`46232113830`](https://github.com/KDJCPM/OPLUS-ACE-6T_Kernel/actions/runs/46232113830)
+（提交 `92d9de1`，`workflow_dispatch` 默认参数：KernelSU Next + SUSFS + Droidspaces full），
+产物已自动发布：[Release `OPLUS-ACE-6T-20261129-142434`](https://github.com/KDJCPM/OPLUS-ACE-6T_Kernel/releases/tag/OPLUS-ACE-6T-20261129-142434)。
 
 | 校验项 | 结果 |
 |---|---|
