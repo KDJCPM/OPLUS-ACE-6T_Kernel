@@ -234,6 +234,9 @@ esac
 if [[ -d "$BW/KernelSU-Next/uapi" ]]; then
   ln -sfn KernelSU-Next/uapi "$BW/uapi"
 fi
+if [[ -d "$BW/KernelSU/uapi" ]]; then
+  ln -sfn KernelSU/uapi "$BW/uapi"
+fi
 if [[ -d "$COMMON/drivers" && ! -e "$BW/drivers" ]]; then
   ln -sfn common/drivers "$BW/drivers"
 fi
@@ -265,8 +268,15 @@ if [[ "$SUSFS_ENABLE" == "true" ]]; then
     cp -a "$SUSFS_KDIR/include/linux/." "$COMMON/include/linux/"
     apply_patch_required "$SUSFS_MAIN"
     if [[ "$KSU_TYPE" == "ksu" ]]; then
-      cp "$SUSFS_KDIR/KernelSU/10_enable_susfs_for_ksu.patch" "$BW/KernelSU/"
-      ( cd "$BW/KernelSU" && patch -p1 -F3 < 10_enable_susfs_for_ksu.patch ) || die "SUSFS KernelSU 补丁应用失败"
+      cp "$SUSFS_KDIR/KernelSU/10_enable_susfs_for_ksu.patch" "$BW/KernelSU/" 2>/dev/null || true
+      if ( cd "$BW/KernelSU" && patch -p1 -F3 --dry-run --silent < 10_enable_susfs_for_ksu.patch >/dev/null 2>&1 ); then
+        ( cd "$BW/KernelSU" && patch -p1 -F3 < 10_enable_susfs_for_ksu.patch )
+        ok "原版 KernelSU 的 SUSFS 补丁应用成功"
+      else
+        warn "原版 KernelSU (tiann) 的 SUSFS 补丁与当前上游源码不兼容，自动回退为「无 SUSFS」构建"
+        warn "如需 SUSFS，请使用 ksu_type=ksunext (KernelSU Next)"
+        SUSFS_ENABLE="false"
+      fi
     fi
     ok "SUSFS 集成完成: $(basename "$SUSFS_MAIN")"
   fi

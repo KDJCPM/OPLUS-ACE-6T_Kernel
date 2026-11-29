@@ -84,7 +84,7 @@ AnyKernel3（AK3）刷机包，通过 GitHub Actions 一键云编译。
 | 选项 | 说明 |
 |---|---|
 | `ksu_type=ksunext` | **KernelSU Next（默认）**，来自 `pershoot/KernelSU-Next` 的 `dev-susfs` 分支，内置 SUSFS 支持，并附带 WildKSU / pershoot 管理器签名补丁 |
-| `ksu_type=ksu` | 原版 KernelSU（tiann/KernelSU） |
+| `ksu_type=ksu` | 原版 KernelSU（tiann/KernelSU，**实验性**：SUSFS 补丁与当前上游源码可能不兼容，脚本会自动回退为无 SUSFS 构建；需要 SUSFS 请用 `ksunext`） |
 | `ksu_type=none` | 不内置 KernelSU（仍可刷入后配合其他 root 方案） |
 | `susfs_enable=true` | 自动拉取 `cctv18/susfs4oki` 对应 `oki-android16-6.12` 分支的 SUSFS 补丁与源码（失败自动回退 `susfs4ksu` 上游），自动匹配内核版本 |
 | 约束 | **选择 `ksunext` 时必须同时开启 SUSFS**，否则工作流直接报错退出（脚本前置校验） |
