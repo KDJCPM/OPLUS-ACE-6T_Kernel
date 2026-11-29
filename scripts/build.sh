@@ -113,13 +113,16 @@ apply_patch_required() { # apply_patch_required <file>
 apply_patch_besteffort() { # apply_patch_besteffort <file>
   local f="$1"; local name; name="$(basename "$f")"
   log "应用补丁(尽力): $name"
+  # 已经应用过（反向可打）则跳过
   if patch -p1 -F3 --dry-run --reverse --silent < "$f" >/dev/null 2>&1; then
     ok "补丁已存在(已应用)，跳过: $name"; return 0
   fi
-  if patch -p1 -F3 --no-backup-if-mismatch < "$f"; then
+  # 先整体 dry-run，必须在当前源码上完全可打才真正应用，避免半套补丁污染源码
+  if patch -p1 -F3 --dry-run --silent < "$f" >/dev/null 2>&1; then
+    patch -p1 -F3 --no-backup-if-mismatch < "$f" >/dev/null
     ok "补丁应用成功: $name"
   else
-    warn "补丁应用失败，已跳过: $name"
+    warn "补丁与当前源码不匹配（可能已内置/版本不同），整体跳过: $name"
   fi
 }
 
@@ -225,6 +228,15 @@ case "$KSU_TYPE" in
     ok "不集成 KernelSU"
     ;;
 esac
+# KernelSU-Next (dev-susfs) 新版本把 uapi/ 放在仓库根目录，其 Kbuild 通过
+# -I$(KSU_KERNEL_DIR)/.. 引用；在 O=out 构建时该相对路径会解析到错误位置，
+# 这里补两条软链接保证 uapi/ 与 include/ 能被正确找到（不影响内核源码）。
+if [[ -d "$BW/KernelSU-Next/uapi" ]]; then
+  ln -sfn KernelSU-Next/uapi "$BW/uapi"
+fi
+if [[ -d "$COMMON/drivers" && ! -e "$BW/drivers" ]]; then
+  ln -sfn common/drivers "$BW/drivers"
+fi
 ok "KernelSU 配置完成 (版本: ${KSU_VERSION:-none})"
 
 # =============================================================================
@@ -436,6 +448,10 @@ KCFLAGS+=" -fdebug-prefix-map=$ROOT_REAL_PATH=."
 KCFLAGS+=" -fmacro-prefix-map=$ROOT_REAL_PATH=."
 KCFLAGS+=" -ffile-prefix-map=$ROOT_REAL_PATH=."
 KCFLAGS+=" -no-canonical-prefixes -O2 -pipe -Wno-error -fno-stack-protector"
+# 与 cctv18 参考工程一致：不生成 usr/include（省 1~2 分钟编译时间）。
+# 新版 susfs4oki 补丁会在 fs/exec.c 里调用 KernelSU-Next 的 preinit 接口，
+# 这里统一关闭 preinit，避免链接期未定义符号（KSU 侧缺 usr/include 时同样会关闭）。
+KCFLAGS+=" -DKSU_NO_PREINIT"
 KCFLAGS+=" -D__ANDROID_COMMON_KERNEL__"
 export KCFLAGS
 
