@@ -75,7 +75,7 @@ echo "  CGROUP_PIDS     : ${CGROUP_PIDS}"
 echo "  CGROUP_DEVICE   : ${CGROUP_DEVICE}"
 echo "  网络增强        : ${NET_EXT}"
 echo "  ADIOS           : ${ADIOS_ENABLE}"
-echo "  LZ4             : ${LZ4_ENABLE}"
+echo "  LZ4/zstd        : ${LZ4_ENABLE} (源码已内置时自动跳过补丁)"
 echo "  BBR             : ${BBR_ENABLE}"
 echo "  uname 后缀      : ${KERNEL_RELEASE}${KERNEL_SUFFIX_USER:+-$KERNEL_SUFFIX_USER}"
 
@@ -526,7 +526,7 @@ CGROUP_DEVICE   : ${CGROUP_DEVICE}
 CGROUP_PIDS     : ${CGROUP_PIDS}
 网络增强        : ${NET_EXT}
 ADIOS           : ${ADIOS_ENABLE}
-LZ4             : ${LZ4_ENABLE}
+LZ4/zstd        : ${LZ4_ENABLE} (源码已内置时自动跳过补丁)
 BBR             : ${BBR_ENABLE}
 uname           : ${KERNEL_VERSION}.${SUB_VERSION}-${REL_SUFFIX}
 EOF

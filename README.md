@@ -26,6 +26,27 @@ AnyKernel3（AK3）刷机包，通过 GitHub Actions 一键云编译。
 
 ---
 
+## 验证状态（2026-11-29）
+
+本项目已通过真实 GitHub Actions 流水线验证（Run
+[`46230411089`](https://github.com/KDJCPM/OPLUS-ACE-6T_Kernel/actions/runs/46230411089)，
+提交 `dd7baa1`，`workflow_dispatch` 默认参数：KernelSU Next + SUSFS + Droidspaces full）：
+
+| 校验项 | 结果 |
+|---|---|
+| 内核编译（Clang 19 + Rust 1.82，`make gki_defconfig && make Image`） | ✅ 成功（本地交叉复验同样 0 error，`EXIT=0`） |
+| 「完整内核要求」要求项 | ✅ 满足 61 项 / 不适用 7 项 / **未满足 0 项** |
+| 相对 `config.gz` 基线“不少于” | ✅ 回归 0 项 / 跳过 0 项 |
+| 内核 uname / vermagic | ✅ `6.12.38-android16-5-g8c67d4274c0a-ab14275539-4k`，`SMP preempt mod_unload modversions aarch64` |
+| AK3 产物 | ✅ 约 20.1 MB（Image 41.6 MB + AnyKernel3），已自动发布到 Releases |
+| KernelSU Next 版本 | `33730`（pershoot dev-susfs 分支） |
+| SUSFS | ✅ 自动获取 `cctv18/susfs4oki` `oki-android16-6.12` 补丁 |
+
+> 说明：`lz4 1.10.0 / zstd 1.5.7` 补丁在当前内核源码中**已内置**，脚本会自动识别并整体跳过
+> （日志中会看到 `[WARN] 补丁与当前源码不匹配……整体跳过`，属正常现象）。
+
+---
+
 ## 二、已实现的 Droidspaces「完整内核要求」
 
 `完整内核要求.txt` 中 non-GKI 与 GKI 两套配置取并集，逐项落实：

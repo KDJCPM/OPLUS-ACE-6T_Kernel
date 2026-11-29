@@ -151,6 +151,16 @@ jobs:
             exit 1;
           }
 
+      - name: 输出配置校验报告到任务摘要
+        if: always()
+        run: |
+          if [ -f kernel_workspace/config_report.txt ]; then
+            echo '## 内核配置校验报告' >> "$GITHUB_STEP_SUMMARY"
+            echo '```' >> "$GITHUB_STEP_SUMMARY"
+            cat kernel_workspace/config_report.txt >> "$GITHUB_STEP_SUMMARY"
+            echo '```' >> "$GITHUB_STEP_SUMMARY"
+          fi
+
       - name: 上传 AK3 刷机包
         uses: actions/upload-artifact@v4
         with:
