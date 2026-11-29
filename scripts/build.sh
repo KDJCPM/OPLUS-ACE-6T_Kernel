@@ -174,7 +174,9 @@ run_parallel_downloads
 # build-tools 压缩包顶层目录名可能不是 build-tools
 if [[ ! -d "$BW/build-tools" ]]; then
   BT_DIR="$(find "$BW" -maxdepth 1 -type d -name 'build-tools*' | head -n1)"
-  [[ -n "$BT_DIR" ]] && [[ "$BT_DIR" != "$BW/build-tools" ]] && ln -sfn "$BT_DIR" "$BW/build-tools"
+  if [[ -n "$BT_DIR" && "$BT_DIR" != "$BW/build-tools" ]]; then
+    ln -sfn "$BT_DIR" "$BW/build-tools"
+  fi
 fi
 [[ -x "$BW/clang19/bin/clang" ]] || die "Clang 工具链解压失败"
 ok "工具链就绪: $("$BW/clang19/bin/clang" --version | head -n1)"
@@ -198,11 +200,13 @@ case "$KSU_TYPE" in
     rm -rf .git
     KSU_VERSION="$(expr $(curl -sI "https://api.github.com/repos/pershoot/KernelSU-Next/commits?sha=dev&per_page=1" | grep -i "link:" | sed -n 's/.*page=\([0-9]*\)>; rel="last".*/\1/p') + 30000)" || KSU_VERSION=33497
     [[ "$KSU_VERSION" =~ ^[0-9]+$ ]] || KSU_VERSION=33497
-    [[ -f kernel/Kbuild ]] && {
+    if [[ -f kernel/Kbuild ]]; then
       sed -i "s/KSU_VERSION_FALLBACK := 1/KSU_VERSION_FALLBACK := $KSU_VERSION/g" kernel/Kbuild
       KSU_GIT_TAG="$(curl -sL "https://api.github.com/repos/KernelSU-Next/KernelSU-Next/tags" | grep -o '"name": *"[^"]*"' | head -n 1 | sed 's/"name": "//;s/"//')"
-      [[ -n "$KSU_GIT_TAG" ]] && sed -i "s/KSU_VERSION_TAG_FALLBACK := v0.0.1/KSU_VERSION_TAG_FALLBACK := $KSU_GIT_TAG/g" kernel/Kbuild
-    }
+      if [[ -n "${KSU_GIT_TAG:-}" ]]; then
+        sed -i "s/KSU_VERSION_TAG_FALLBACK := v0.0.1/KSU_VERSION_TAG_FALLBACK := $KSU_GIT_TAG/g" kernel/Kbuild
+      fi
+    fi
     # 为 KernelSU Next 增加 WildKSU / pershoot 管理器签名支持
     if [[ -f "$COMMON/drivers/kernelsu/apk_sign.c" ]]; then
       ( cd "$COMMON/drivers/kernelsu" && patch -p2 -N -F3 < "$PATCHES/misc/apk_sign.patch" ) || warn "apk_sign 补丁未应用（非致命）"
@@ -242,7 +246,7 @@ if [[ "$SUSFS_ENABLE" == "true" ]]; then
     SUSFS_MAIN=""
     for c in "$SUSFS_KDIR/50_add_susfs_in_gki-${ANDROID_VERSION}-${KERNEL_VERSION}.patch" \
              "$SUSFS_KDIR/50_add_susfs_in_gki-${KERNEL_VERSION}.patch"; do
-      [[ -f "$c" ]] && { SUSFS_MAIN="$c"; break; }
+      if [[ -f "$c" ]]; then SUSFS_MAIN="$c"; break; fi
     done
     [[ -n "$SUSFS_MAIN" ]] || die "未找到适用于 ${ANDROID_VERSION}-${KERNEL_VERSION} 的 SUSFS 主补丁"
     cp -a "$SUSFS_KDIR/fs/." "$COMMON/fs/"
@@ -270,7 +274,7 @@ if [[ "$DROIDSPACES_MODE" == "full" ]]; then
   apply_patch_required "$PATCHES/core/0001-fulldocker-gki-6.12.patch"
   # 针对 6.12.38 较新源码的版本适配修正（上游新增的 READ_ONCE 访问点）
   for fix in "$PATCHES"/core/*-fixup*.patch; do
-    [[ -f "$fix" ]] && apply_patch_required "$fix"
+    if [[ -f "$fix" ]]; then apply_patch_required "$fix"; fi
   done
 elif [[ "$DROIDSPACES_MODE" == "standard" ]]; then
   # 保守模式: 仅开启命名空间，不启用 device/pids cgroup（无 ABI 风险）
@@ -390,8 +394,8 @@ fi
 
 # cgroup 开关（standard 模式下有效；full 模式必须 4 项全开，由配置片段保证）
 if [[ "$DROIDSPACES_MODE" == "standard" ]]; then
-  [[ "$CGROUP_PIDS" == "true" ]]   && cfg_add "CONFIG_CGROUP_PIDS=y"
-  [[ "$CGROUP_DEVICE" == "true" ]] && cfg_add "CONFIG_CGROUP_DEVICE=y"
+  if [[ "$CGROUP_PIDS" == "true" ]]; then cfg_add "CONFIG_CGROUP_PIDS=y"; fi
+  if [[ "$CGROUP_DEVICE" == "true" ]]; then cfg_add "CONFIG_CGROUP_DEVICE=y"; fi
 fi
 
 # 关闭 defconfig 检查（GKI 构建配置要求，否则不匹配会报错）
@@ -402,7 +406,7 @@ sed -i 's/check_defconfig//' "$COMMON/build.config.gki"
 # 6.12 的 scripts/setlocalversion 直接输出 "${KERNELVERSION}${CONFIG_LOCALVERSION}...",
 # 因此把后缀写入 CONFIG_LOCALVERSION 即可得到 6.12.38-<后缀>。
 REL_SUFFIX="${KERNEL_RELEASE}"
-[[ -n "$KERNEL_SUFFIX_USER" ]] && REL_SUFFIX="${KERNEL_RELEASE}-${KERNEL_SUFFIX_USER}"
+if [[ -n "$KERNEL_SUFFIX_USER" ]]; then REL_SUFFIX="${KERNEL_RELEASE}-${KERNEL_SUFFIX_USER}"; fi
 log "设置内核版本后缀: -${REL_SUFFIX}"
 sed -i "s|^CONFIG_LOCALVERSION=.*|CONFIG_LOCALVERSION=\"-${REL_SUFFIX}\"|" "$DEFCONFIG"
 sed -i 's/^CONFIG_LOCALVERSION_AUTO=.*/CONFIG_LOCALVERSION_AUTO=n/' "$DEFCONFIG"
