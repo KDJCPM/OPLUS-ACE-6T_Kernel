@@ -144,7 +144,9 @@ jobs:
           KERNEL_SUFFIX: ${{ inputs.kernel_suffix }}
           SOURCE_REF: ${{ inputs.source_ref }}
         run: |
-          bash scripts/build.sh 2>&1 | tee -a "$GITHUB_WORKSPACE/kernel_workspace/full_build.log" || {
+          set -o pipefail
+          mkdir -p "$GITHUB_WORKSPACE/kernel_workspace"
+          bash scripts/build.sh 2>&1 | tee -a "$GITHUB_WORKSPACE/full_build.log" || {
             echo "::error::内核构建失败，请查看日志";
             exit 1;
           }
@@ -163,7 +165,7 @@ jobs:
         with:
           name: build-logs-${{ github.run_id }}
           path: |
-            kernel_workspace/full_build.log
+            full_build.log
             kernel_workspace/build.log
             kernel_workspace/config_report.txt
             kernel_workspace/final.config
