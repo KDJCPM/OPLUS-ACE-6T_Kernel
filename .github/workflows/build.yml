@@ -1,0 +1,202 @@
+name: 一加 ACE 6T (sm8845) 内核构建 6.12.38
+
+# 说明:
+#   - 本工作流只使用 GitHub Actions 云端编译，不需要本地环境；
+#   - 产物为 AnyKernel3 刷机包（含 boot 内核 Image + 完整配置校验报告）；
+#   - KernelSU Next 为可选项，但开启时必须同时开启 SUSFS。
+
+on:
+  workflow_dispatch:
+    inputs:
+      ksu_type:
+        description: 'KernelSU 分支 (ksunext=KernelSU Next / ksu=原版 / none=无内置)'
+        required: true
+        type: choice
+        default: 'ksunext'
+        options:
+          - 'ksunext'
+          - 'ksu'
+          - 'none'
+      susfs_enable:
+        description: '是否启用 SUSFS (KernelSU Next 必须开启)'
+        required: true
+        type: boolean
+        default: true
+      droidspaces_mode:
+        description: 'Droidspaces 支持 (full=完整要求全部开启 / false=不集成)'
+        required: true
+        type: choice
+        default: 'full'
+        options:
+          - 'full'
+          - 'false'
+      cgroup_pids:
+        description: '启用 CONFIG_CGROUP_PIDS (--pids-limit，full 模式下由 ABI 补丁保证安全)'
+        required: true
+        type: boolean
+        default: true
+      cgroup_device:
+        description: '启用 CONFIG_CGROUP_DEVICE (--device，full 模式下由 ABI 补丁保证安全)'
+        required: true
+        type: boolean
+        default: true
+      net_ext:
+        description: '网络增强 (ipset / iptables / UFW / Fail2ban)'
+        required: true
+        type: boolean
+        default: true
+      lz4_enable:
+        description: 'lz4 1.10.0 + zstd 1.5.7 算法补丁 (新源码已内置时自动跳过)'
+        required: true
+        type: boolean
+        default: true
+      adios_enable:
+        description: 'ADIOS I/O 调度器 (参考基线中包含)'
+        required: true
+        type: boolean
+        default: true
+      bbr_enable:
+        description: 'TCP 拥塞控制算法 (false=不加 / true=加算法 / default=加并设为默认)'
+        required: true
+        type: choice
+        default: 'false'
+        options:
+          - 'false'
+          - 'true'
+          - 'default'
+      kernel_release:
+        description: '内核 uname 后缀 (必须与官方内核一致，否则厂商模块 vermagic 不匹配无法开机)'
+        required: false
+        type: string
+        default: 'android16-5-g8c67d4274c0a-ab14275539-4k'
+      kernel_suffix:
+        description: '自定义后缀 (可选，追加在默认 uname 之后，例如 MyBuild)'
+        required: false
+        type: string
+        default: ''
+      source_ref:
+        description: '内核源码 ref (默认 OnePlusOSS ace_6t 分支，可填 commit 锁定)'
+        required: false
+        type: string
+        default: 'oneplus/sm8845_b_16.0.0_ace_6t'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: 编译内核并打包 AK3
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+
+    steps:
+      - name: 检出构建项目
+        uses: actions/checkout@v4
+
+      - name: 显示环境信息
+        run: |
+          echo "仓库: $GITHUB_REPOSITORY"
+          echo "触发者: $GITHUB_ACTOR"
+          echo "KernelSU: ${{ inputs.ksu_type }} / SUSFS: ${{ inputs.susfs_enable }}"
+          echo "Droidspaces: ${{ inputs.droidspaces_mode }}"
+          df -h
+          nproc
+          free -h
+
+      - name: 清理磁盘空间
+        run: |
+          echo "清理 GitHub Runner 预装的无用大体积组件以腾出空间..."
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc \
+                      /opt/hostedtoolcache/CodeQL /usr/local/share/boost \
+                      /usr/local/lib/node_modules /opt/az /usr/lib/google-cloud-sdk || true
+          sudo apt-get clean
+          df -h
+
+      - name: 安装编译依赖
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            aria2 zip unzip bc bison flex libssl-dev libelf-dev libdw-dev \
+            python3 python-is-python3 dwarves cpio rsync git curl \
+            device-tree-compiler libncurses-dev
+          echo "--- 工具版本 ---"
+          clang --version | head -n1 || true
+          pahole --version || true
+          aria2c --version | head -n1
+          df -h
+
+      - name: 构建内核 (6.12.38)
+        env:
+          KSU_TYPE: ${{ inputs.ksu_type }}
+          SUSFS_ENABLE: ${{ inputs.susfs_enable }}
+          DROIDSPACES_MODE: ${{ inputs.droidspaces_mode }}
+          CGROUP_PIDS: ${{ inputs.cgroup_pids }}
+          CGROUP_DEVICE: ${{ inputs.cgroup_device }}
+          NET_EXT: ${{ inputs.net_ext }}
+          LZ4_ENABLE: ${{ inputs.lz4_enable }}
+          ADIOS_ENABLE: ${{ inputs.adios_enable }}
+          BBR_ENABLE: ${{ inputs.bbr_enable }}
+          KERNEL_RELEASE: ${{ inputs.kernel_release }}
+          KERNEL_SUFFIX: ${{ inputs.kernel_suffix }}
+          SOURCE_REF: ${{ inputs.source_ref }}
+        run: |
+          bash scripts/build.sh 2>&1 | tee -a "$GITHUB_WORKSPACE/kernel_workspace/full_build.log" || {
+            echo "::error::内核构建失败，请查看日志";
+            exit 1;
+          }
+
+      - name: 上传 AK3 刷机包
+        uses: actions/upload-artifact@v4
+        with:
+          name: AK3-${{ github.run_id }}
+          path: kernel_workspace/AK3_*.zip
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: 上传构建日志与配置校验报告
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-logs-${{ github.run_id }}
+          path: |
+            kernel_workspace/full_build.log
+            kernel_workspace/build.log
+            kernel_workspace/config_report.txt
+            kernel_workspace/final.config
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: 创建 GitHub Release
+        if: success()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          AK3_NAME="$(cat kernel_workspace/AK3_NAME.txt)"
+          TAG="OPLUS-ACE-6T-$(TZ=Asia/Shanghai date +%Y%m%d-%H%M%S)"
+          cat > release_notes.md <<EOF
+          ## 一加 ACE 6T (sm8845) 内核 6.12.38
+
+          - 设备: 一加 ACE 6T (PLR110 / sm8845 / canoe)
+          - 内核源码: OnePlusOSS @ \`${{ inputs.source_ref }}\`
+          - KernelSU: \`${{ inputs.ksu_type }}\` / SUSFS: \`${{ inputs.susfs_enable }}\`
+          - Droidspaces 完整支持: \`${{ inputs.droidspaces_mode }}\` (CGROUP_DEVICE=\`${{ inputs.cgroup_device }}\`, CGROUP_PIDS=\`${{ inputs.cgroup_pids }}\`)
+          - 网络增强: \`${{ inputs.net_ext }}\` / ADIOS: \`${{ inputs.adios_enable }}\` / LZ4: \`${{ inputs.lz4_enable }}\` / BBR: \`${{ inputs.bbr_enable }}\`
+          - 编译时间: $(TZ=Asia/Shanghai date +'%Y-%m-%d %H:%M:%S')
+
+          ### 安装
+          1. 使用 [HorizonKernelFlasher](https://github.com/libxzr/HorizonKernelFlasher/releases) 或 KernelSU 管理器刷入 AK3 zip；
+          2. 或进入 TWRP 等 Recovery 刷入；
+          3. 刷入前请务必备份 boot 分区。
+
+          > 配置校验报告见 AK3 包内 \`config_report.txt\`。
+          EOF
+          gh release create "$TAG" \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "OPLUS-ACE-6T_Kernel ${{ inputs.ksu_type }} $(date +%Y%m%d)" \
+            --notes-file release_notes.md \
+            "kernel_workspace/${AK3_NAME}"

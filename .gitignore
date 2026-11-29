@@ -1,0 +1,4 @@
+kernel_workspace/
+*.zip
+!configs/stock.config.gz
+.DS_Store
