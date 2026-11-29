@@ -1,0 +1,12 @@
+diff --git a/kernel/events/core.c b/kernel/events/core.c
+--- a/kernel/events/core.c
++++ b/kernel/events/core.c
+@@ -917,7 +917,7 @@ static void perf_cgroup_switch(struct task_struct *task)
+ 	/*
+ 	 * Re-check, could've raced vs perf_remove_from_context().
+ 	 */
+-	if (READ_ONCE(cpuctx->cgrp) == NULL)
++	if (perf_cpu_ctx_get_cgrp_readonce(cpuctx) == NULL)
+ 		return;
+ 
+ 	perf_ctx_disable(&cpuctx->ctx, true);

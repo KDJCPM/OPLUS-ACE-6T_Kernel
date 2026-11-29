@@ -268,6 +268,10 @@ if [[ "$DROIDSPACES_MODE" == "full" ]]; then
   # 5.1 fulldocker GKI 6.12 大补丁: ABI 安全的 cgroup devices/pids/misc/perf +
   #     netns / nftables / netfilter 结构体布局重排，是“完整内核要求”得以满足的关键
   apply_patch_required "$PATCHES/core/0001-fulldocker-gki-6.12.patch"
+  # 针对 6.12.38 较新源码的版本适配修正（上游新增的 READ_ONCE 访问点）
+  for fix in "$PATCHES"/core/*-fixup*.patch; do
+    [[ -f "$fix" ]] && apply_patch_required "$fix"
+  done
 elif [[ "$DROIDSPACES_MODE" == "standard" ]]; then
   # 保守模式: 仅开启命名空间，不启用 device/pids cgroup（无 ABI 风险）
   apply_patch_besteffort "$PATCHES/droidspaces/fix_sysvipc_kabi_a16-6.12.patch"
