@@ -47,6 +47,8 @@ AnyKernel3（AK3）刷机包，通过 GitHub Actions 一键云编译。
 | AK3 产物 | ✅ 约 20.1 MB（Image 41.6 MB + AnyKernel3），已自动发布到 Releases |
 | KernelSU Next 版本 | `33730`（pershoot dev-susfs 分支） |
 | SUSFS | ✅ 自动获取 `cctv18/susfs4oki` `oki-android16-6.12` 补丁 |
+| 原版 KernelSU 变体 | ✅ Run [`46232120589`](https://github.com/KDJCPM/OPLUS-ACE-6T_Kernel/actions/runs/46232120589)：编译成功；SUSFS 补丁不兼容时自动回退为无 SUSFS（配置校验仍 61/7/0、基线 0 回归） |
+| “KSU Next 必须配 SUSFS”约束 | ✅ Run [`46231445317`](https://github.com/KDJCPM/OPLUS-ACE-6T_Kernel/actions/runs/46231445317) 选择 `ksunext` + 关闭 SUSFS，流水线按预期报错退出 |
 
 > 说明：`lz4 1.10.0 / zstd 1.5.7` 补丁在当前内核源码中**已内置**，脚本会自动识别并整体跳过
 > （日志中会看到 `[WARN] 补丁与当前源码不匹配……整体跳过`，属正常现象）。
