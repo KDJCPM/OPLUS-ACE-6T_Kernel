@@ -37,6 +37,9 @@ CONFIGS="$ROOT/configs"
 
 KSU_TYPE="${KSU_TYPE:-ksunext}"
 SUSFS_ENABLE="${SUSFS_ENABLE:-true}"
+# SUSFS 补丁源（可通过 workflow 输入栏自定义）
+SUSFS_REPO="${SUSFS_REPO:-https://github.com/cctv18/susfs4oki}"
+SUSFS_REF="${SUSFS_REF:-}"
 DROIDSPACES_MODE="${DROIDSPACES_MODE:-full}"
 CGROUP_PIDS="${CGROUP_PIDS:-true}"
 CGROUP_DEVICE="${CGROUP_DEVICE:-true}"
@@ -70,7 +73,9 @@ echo "  内核版本        : ${KERNEL_VERSION}.${SUB_VERSION}"
 echo "  内核源码        : ${SOURCE_OWNER}/${SOURCE_REPO}@${SOURCE_REF}"
 echo "  Droidspaces     : ${DROIDSPACES_MODE}"
 echo "  KernelSU        : ${KSU_TYPE}"
-echo "  SUSFS           : ${SUSFS_ENABLE}"
+echo "  SUSFS           : ${SUSFS_ENABLE}
+SUSFS 源        : ${SUSFS_DESC:-未启用}"
+echo "  SUSFS 源        : ${SUSFS_REPO} (ref=${SUSFS_REF:-auto})"
 echo "  CGROUP_PIDS     : ${CGROUP_PIDS}"
 echo "  CGROUP_DEVICE   : ${CGROUP_DEVICE}"
 echo "  网络增强        : ${NET_EXT}"
@@ -251,30 +256,37 @@ if [[ "$SUSFS_ENABLE" == "true" ]]; then
     warn "未内置 KernelSU，无法使用 SUSFS，自动跳过"
     SUSFS_ENABLE="false"
   else
-    if ! git clone --depth=1 -b "oki-${ANDROID_VERSION}-${KERNEL_VERSION}" https://github.com/cctv18/susfs4oki.git "$BW/susfs4oki"; then
-      warn "susfs4oki oki-${ANDROID_VERSION}-${KERNEL_VERSION} 分支获取失败，回退到 susfs4ksu 上游"
-      git clone --depth=1 https://gitlab.com/simonpunk/susfs4ksu.git "$BW/susfs4oki" \
-        || die "SUSFS 补丁源获取失败"
-    fi
+    # 获取 SUSFS 源（支持 workflow 输入栏自定义仓库/分支，自动探测适配版本）
+    log "获取 SUSFS 补丁源: ${SUSFS_REPO} (ref=${SUSFS_REF:-auto})"
+    SUSFS_REPO="$SUSFS_REPO" \
+    SUSFS_REF="$SUSFS_REF" \
+    ANDROID_VERSION="$ANDROID_VERSION" \
+    KERNEL_VERSION="$KERNEL_VERSION" \
+      bash "$ROOT/scripts/susfs_fetch.sh" "$BW/susfs" \
+      || die "SUSFS 补丁源获取失败 (repo=${SUSFS_REPO}, ref=${SUSFS_REF:-auto})"
+    # shellcheck disable=SC1091
+    source "$BW/susfs/susfs.env"
+    log "SUSFS 来源: ${SUSFS_DESC}"
+
     cd "$COMMON"
-    SUSFS_KDIR="$BW/susfs4oki/kernel_patches"
-    SUSFS_MAIN=""
-    for c in "$SUSFS_KDIR/50_add_susfs_in_gki-${ANDROID_VERSION}-${KERNEL_VERSION}.patch" \
-             "$SUSFS_KDIR/50_add_susfs_in_gki-${KERNEL_VERSION}.patch"; do
-      if [[ -f "$c" ]]; then SUSFS_MAIN="$c"; break; fi
-    done
-    [[ -n "$SUSFS_MAIN" ]] || die "未找到适用于 ${ANDROID_VERSION}-${KERNEL_VERSION} 的 SUSFS 主补丁"
     cp -a "$SUSFS_KDIR/fs/." "$COMMON/fs/"
     cp -a "$SUSFS_KDIR/include/linux/." "$COMMON/include/linux/"
     apply_patch_required "$SUSFS_MAIN"
+
     if [[ "$KSU_TYPE" == "ksu" ]]; then
-      cp "$SUSFS_KDIR/KernelSU/10_enable_susfs_for_ksu.patch" "$BW/KernelSU/" 2>/dev/null || true
-      if ( cd "$BW/KernelSU" && patch -p1 -F3 --dry-run --silent < 10_enable_susfs_for_ksu.patch >/dev/null 2>&1 ); then
-        ( cd "$BW/KernelSU" && patch -p1 -F3 < 10_enable_susfs_for_ksu.patch )
-        ok "原版 KernelSU 的 SUSFS 补丁应用成功"
+      KSU_SUSFS_PATCH="$SUSFS_KDIR/KernelSU/10_enable_susfs_for_ksu.patch"
+      if [[ -f "$KSU_SUSFS_PATCH" ]]; then
+        cp "$KSU_SUSFS_PATCH" "$BW/KernelSU/"
+        if ( cd "$BW/KernelSU" && patch -p1 -F3 --dry-run --silent < 10_enable_susfs_for_ksu.patch >/dev/null 2>&1 ); then
+          ( cd "$BW/KernelSU" && patch -p1 -F3 < 10_enable_susfs_for_ksu.patch )
+          ok "原版 KernelSU 的 SUSFS 补丁应用成功"
+        else
+          warn "原版 KernelSU (tiann) 的 SUSFS 补丁与当前上游源码不兼容，自动回退为「无 SUSFS」构建"
+          warn "如需 SUSFS，请使用 ksu_type=ksunext (KernelSU Next)"
+          SUSFS_ENABLE="false"
+        fi
       else
-        warn "原版 KernelSU (tiann) 的 SUSFS 补丁与当前上游源码不兼容，自动回退为「无 SUSFS」构建"
-        warn "如需 SUSFS，请使用 ksu_type=ksunext (KernelSU Next)"
+        warn "当前 SUSFS 源不含 KernelSU/10_enable_susfs_for_ksu.patch，原版 KernelSU 回退为「无 SUSFS」构建"
         SUSFS_ENABLE="false"
       fi
     fi

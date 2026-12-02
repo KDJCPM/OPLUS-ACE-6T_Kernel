@@ -22,6 +22,16 @@ on:
         required: true
         type: boolean
         default: true
+      susfs_repo:
+        description: 'SUSFS 补丁源仓库 (完整 URL 或 owner/repo 简写; 可指定任意含 kernel_patches 的 SUSFS 源)'
+        required: false
+        type: string
+        default: 'https://github.com/cctv18/susfs4oki'
+      susfs_ref:
+        description: 'SUSFS 源分支/标签/commit (留空或 auto = 自动匹配 oki-android16-6.12 → oki-6.12 → main)'
+        required: false
+        type: string
+        default: ''
       droidspaces_mode:
         description: 'Droidspaces 支持 (full=完整要求全部开启 / false=不集成)'
         required: true
@@ -102,6 +112,7 @@ jobs:
           echo "仓库: $GITHUB_REPOSITORY"
           echo "触发者: $GITHUB_ACTOR"
           echo "KernelSU: ${{ inputs.ksu_type }} / SUSFS: ${{ inputs.susfs_enable }}"
+          echo "SUSFS 源: ${{ inputs.susfs_repo }} (ref=${{ inputs.susfs_ref }})"
           echo "Droidspaces: ${{ inputs.droidspaces_mode }}"
           df -h
           nproc
@@ -133,6 +144,8 @@ jobs:
         env:
           KSU_TYPE: ${{ inputs.ksu_type }}
           SUSFS_ENABLE: ${{ inputs.susfs_enable }}
+          SUSFS_REPO: ${{ inputs.susfs_repo }}
+          SUSFS_REF: ${{ inputs.susfs_ref }}
           DROIDSPACES_MODE: ${{ inputs.droidspaces_mode }}
           CGROUP_PIDS: ${{ inputs.cgroup_pids }}
           CGROUP_DEVICE: ${{ inputs.cgroup_device }}
@@ -196,6 +209,7 @@ jobs:
           - 设备: 一加 ACE 6T (PLR110 / sm8845 / canoe)
           - 内核源码: OnePlusOSS @ \`${{ inputs.source_ref }}\`
           - KernelSU: \`${{ inputs.ksu_type }}\` / SUSFS: \`${{ inputs.susfs_enable }}\`
+          - SUSFS 源: \`${{ inputs.susfs_repo }}\` @ \`${{ inputs.susfs_ref || 'auto' }}\`
           - Droidspaces 完整支持: \`${{ inputs.droidspaces_mode }}\` (CGROUP_DEVICE=\`${{ inputs.cgroup_device }}\`, CGROUP_PIDS=\`${{ inputs.cgroup_pids }}\`)
           - 网络增强: \`${{ inputs.net_ext }}\` / ADIOS: \`${{ inputs.adios_enable }}\` / LZ4: \`${{ inputs.lz4_enable }}\` / BBR: \`${{ inputs.bbr_enable }}\`
           - 编译时间: $(TZ=Asia/Shanghai date +'%Y-%m-%d %H:%M:%S')

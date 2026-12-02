@@ -94,7 +94,8 @@ AnyKernel3（AK3）刷机包，通过 GitHub Actions 一键云编译。
 | `ksu_type=ksunext` | **KernelSU Next（默认）**，来自 `pershoot/KernelSU-Next` 的 `dev-susfs` 分支，内置 SUSFS 支持，并附带 WildKSU / pershoot 管理器签名补丁 |
 | `ksu_type=ksu` | 原版 KernelSU（tiann/KernelSU，**实验性**：SUSFS 补丁与当前上游源码可能不兼容，脚本会自动回退为无 SUSFS 构建；需要 SUSFS 请用 `ksunext`） |
 | `ksu_type=none` | 不内置 KernelSU（仍可刷入后配合其他 root 方案） |
-| `susfs_enable=true` | 自动拉取 `cctv18/susfs4oki` 对应 `oki-android16-6.12` 分支的 SUSFS 补丁与源码（失败自动回退 `susfs4ksu` 上游），自动匹配内核版本 |
+| `susfs_enable=true` | 默认自动拉取 `cctv18/susfs4oki` 对应 `oki-android16-6.12` 分支的 SUSFS 补丁与源码，自动匹配内核版本 |
+| **SUSFS 源自定义** | 工作流输入栏 `susfs_repo` / `susfs_ref` 可指定任意 SUSFS 源：<br>• `susfs_repo=https://github.com/owner/repo`（或 `owner/repo` 简写、本地镜像路径）<br>• `susfs_ref` 指定分支/标签/commit；留空自动探测 `oki-android16-6.12` → `oki-6.12` → `android16-6.12` → `main` → `master` → 默认分支<br>• 脚本会在源仓库的 `kernel_patches/` 中自动定位适配 6.12 的 `50_add_susfs_*.patch`，并记录实际使用的 `仓库#ref@commit` 到 AK3 构建信息中 |
 | 约束 | **选择 `ksunext` 时必须同时开启 SUSFS**，否则工作流直接报错退出（脚本前置校验） |
 
 > SUSFS 为**自动获取**：脚本按 `android16` + `6.12` 自动选择补丁，无需手工指定版本。
@@ -111,6 +112,8 @@ AnyKernel3（AK3）刷机包，通过 GitHub Actions 一键云编译。
 |---|---|---|
 | `ksu_type` | `ksunext` | KernelSU 分支 |
 | `susfs_enable` | `true` | 是否启用 SUSFS |
+| `susfs_repo` | `https://github.com/cctv18/susfs4oki` | **SUSFS 源仓库**：支持完整 URL / `owner/repo` 简写 / 本地镜像路径，可换成任意含 `kernel_patches` 的 SUSFS 源 |
+| `susfs_ref` | 空（自动） | SUSFS 源分支/标签/commit；留空或 `auto` 时自动探测 `oki-android16-6.12` → `oki-6.12` → `android16-6.12` → `main` → `master` → 默认分支 |
 | `droidspaces_mode` | `full` | `full` 开启完整要求；`false` 不集成 Droidspaces 补丁 |
 | `cgroup_pids` | `true` | `--pids-limit`（full 模式由 ABI 补丁保证安全） |
 | `cgroup_device` | `true` | `--device`（full 模式由 ABI 补丁保证安全） |
@@ -197,6 +200,7 @@ OPLUS-ACE-6T_Kernel/
 ├── .github/workflows/build.yml      # 云编译工作流（workflow_dispatch）
 ├── scripts/
 │   ├── build.sh                     # 主构建脚本（下载源码/工具链/补丁/编译/打包）
+│   ├── susfs_fetch.sh               # SUSFS 源获取（支持自定义 repo/ref + 自动探测）
 │   └── verify_config.py             # 内核配置校验器（要求项 + 基线不少于）
 ├── configs/
 │   ├── droidspaces.config           # Droidspaces 完整支持配置片段
