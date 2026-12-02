@@ -33,10 +33,11 @@ AnyKernel3（AK3）刷机包，通过 GitHub Actions 一键云编译。
 
 ## 验证状态（2026-11-29）
 
-本项目已通过真实 GitHub Actions 流水线多次验证，最终验证 Run
-[`46232113830`](https://github.com/KDJCPM/OPLUS-ACE-6T_Kernel/actions/runs/46232113830)
-（提交 `92d9de1`，`workflow_dispatch` 默认参数：KernelSU Next + SUSFS + Droidspaces full），
-产物已自动发布：[Release `OPLUS-ACE-6T-20261129-142434`](https://github.com/KDJCPM/OPLUS-ACE-6T_Kernel/releases/tag/OPLUS-ACE-6T-20261129-142434)。
+本项目已通过真实 GitHub Actions 流水线多次验证。最新验证（含 **自定义 SUSFS 源** 功能）：
+Run [`46863398045`](https://github.com/KDJCPM/OPLUS-ACE-6T_Kernel/actions/runs/46863398045)
+（提交 `696f734`，输入 `susfs_repo=cctv18/susfs4oki`、`susfs_ref` 留空自动探测），
+产物自动发布：[Release `OPLUS-ACE-6T-20261202-185407`](https://github.com/KDJCPM/OPLUS-ACE-6T_Kernel/releases/tag/OPLUS-ACE-6T-20261202-185407)；
+此前默认参数验证 Run：[`46232113830`](https://github.com/KDJCPM/OPLUS-ACE-6T_Kernel/actions/runs/46232113830)。
 
 | 校验项 | 结果 |
 |---|---|
@@ -45,8 +46,9 @@ AnyKernel3（AK3）刷机包，通过 GitHub Actions 一键云编译。
 | 相对 `config.gz` 基线“不少于” | ✅ 回归 0 项 / 跳过 0 项 |
 | 内核 uname / vermagic | ✅ `6.12.38-android16-5-g8c67d4274c0a-ab14275539-4k`，`SMP preempt mod_unload modversions aarch64` |
 | AK3 产物 | ✅ 约 20.1 MB（Image 41.6 MB + AnyKernel3），已自动发布到 Releases |
-| KernelSU Next 版本 | `33730`（pershoot dev-susfs 分支） |
+| KernelSU Next 版本 | `33752`（pershoot dev-susfs 分支，随上游更新，以 AK3 构建信息为准） |
 | SUSFS | ✅ 自动获取 `cctv18/susfs4oki` `oki-android16-6.12` 补丁 |
+| 自定义 SUSFS 源 | ✅ Run [`46863398045`](https://github.com/KDJCPM/OPLUS-ACE-6T_Kernel/actions/runs/46863398045)：输入栏填写 `susfs_repo=cctv18/susfs4oki`（简写）+ 留空 ref 自动探测，AK3 构建信息记录 `SUSFS 源: https://github.com/cctv18/susfs4oki#oki-android16-6.12@2ea91d1` |
 | 原版 KernelSU 变体 | ✅ Run [`46232120589`](https://github.com/KDJCPM/OPLUS-ACE-6T_Kernel/actions/runs/46232120589)：编译成功；SUSFS 补丁不兼容时自动回退为无 SUSFS（配置校验仍 61/7/0、基线 0 回归） |
 | “KSU Next 必须配 SUSFS”约束 | ✅ Run [`46231445317`](https://github.com/KDJCPM/OPLUS-ACE-6T_Kernel/actions/runs/46231445317) 选择 `ksunext` + 关闭 SUSFS，流水线按预期报错退出 |
 
