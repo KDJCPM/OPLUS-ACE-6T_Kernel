@@ -73,8 +73,7 @@ echo "  内核版本        : ${KERNEL_VERSION}.${SUB_VERSION}"
 echo "  内核源码        : ${SOURCE_OWNER}/${SOURCE_REPO}@${SOURCE_REF}"
 echo "  Droidspaces     : ${DROIDSPACES_MODE}"
 echo "  KernelSU        : ${KSU_TYPE}"
-echo "  SUSFS           : ${SUSFS_ENABLE}
-SUSFS 源        : ${SUSFS_DESC:-未启用}"
+echo "  SUSFS           : ${SUSFS_ENABLE}"
 echo "  SUSFS 源        : ${SUSFS_REPO} (ref=${SUSFS_REF:-auto})"
 echo "  CGROUP_PIDS     : ${CGROUP_PIDS}"
 echo "  CGROUP_DEVICE   : ${CGROUP_DEVICE}"
@@ -543,6 +542,7 @@ cat > "$AK3/ak3-build-info.txt" <<EOF
 编译时间        : ${BUILD_TIME_FMT}
 KernelSU        : ${KSU_NAME} ${KSU_VERSION:-}
 SUSFS           : ${SUSFS_ENABLE}
+SUSFS 源        : ${SUSFS_DESC:-未启用}
 Droidspaces     : ${DROIDSPACES_MODE}
 CGROUP_DEVICE   : ${CGROUP_DEVICE}
 CGROUP_PIDS     : ${CGROUP_PIDS}
