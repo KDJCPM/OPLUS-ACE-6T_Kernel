@@ -48,6 +48,7 @@ Run [`46863398045`](https://github.com/KDJCPM/OPLUS-ACE-6T_Kernel/actions/runs/4
 | AK3 产物 | ✅ 约 20.1 MB（Image 41.6 MB + AnyKernel3），已自动发布到 Releases |
 | KernelSU Next 版本 | `33752`（pershoot dev-susfs 分支，随上游更新，以 AK3 构建信息为准） |
 | SUSFS | ✅ 自动获取 `cctv18/susfs4oki` `oki-android16-6.12` 补丁 |
+| KSU 版本锁定（`ksu_commit`） | ✅ Run [`47489357248`](https://github.com/KDJCPM/OPLUS-ACE-6T_Kernel/actions/runs/47489357248)：`ksu_type=ksu` + `ksu_commit=f49be695`，日志确认 `KernelSU 已锁定到指定版本: f49be695 (f49be6952c43)`；[Release `OPLUS-ACE-6T-20261205-144553`](https://github.com/KDJCPM/OPLUS-ACE-6T_Kernel/releases/tag/OPLUS-ACE-6T-20261205-144553)（SUSFS 亦成功启用） |
 | BakaSU 管理器 | ✅ Run [`47476957584`](https://github.com/KDJCPM/OPLUS-ACE-6T_Kernel/actions/runs/47476957584)：`ksu_type=bakasu` + SUSFS 编译成功，AK3 构建信息为 `BakaSU 35304`；[Release `OPLUS-ACE-6T-20261205-122242`](https://github.com/KDJCPM/OPLUS-ACE-6T_Kernel/releases/tag/OPLUS-ACE-6T-20261205-122242)（配置校验 61/7/0、基线 0 回归） |
 | SukiSU 选项 / 无 SUSFS 模式 | ✅ Run [`47478387988`](https://github.com/KDJCPM/OPLUS-ACE-6T_Kernel/actions/runs/47478387988)：`ksu_type=sukisu`（重定向 BakaSU）+ `susfs_enable=false`（自动走 BakaSU tracepoint hook）编译成功，AK3 为 `SukiSU_SUSFSfalse`；[Release `OPLUS-ACE-6T-20261205-124353`](https://github.com/KDJCPM/OPLUS-ACE-6T_Kernel/releases/tag/OPLUS-ACE-6T-20261205-124353) |
 | 自定义 SUSFS 源 | ✅ Run [`46863398045`](https://github.com/KDJCPM/OPLUS-ACE-6T_Kernel/actions/runs/46863398045)：输入栏填写 `susfs_repo=cctv18/susfs4oki`（简写）+ 留空 ref 自动探测，AK3 构建信息记录 `SUSFS 源: https://github.com/cctv18/susfs4oki#oki-android16-6.12@2ea91d1` |
