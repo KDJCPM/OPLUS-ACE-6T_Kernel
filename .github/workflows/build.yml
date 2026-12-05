@@ -9,12 +9,14 @@ on:
   workflow_dispatch:
     inputs:
       ksu_type:
-        description: 'KernelSU 分支 (ksunext=KernelSU Next / ksu=原版 / none=无内置)'
+        description: 'KernelSU 管理器 (ksunext=KernelSU Next / bakasu=BakaSU / sukisu=SukiSU(重定向到BakaSU) / ksu=原版 / none=无内置)'
         required: true
         type: choice
         default: 'ksunext'
         options:
           - 'ksunext'
+          - 'bakasu'
+          - 'sukisu'
           - 'ksu'
           - 'none'
       susfs_enable:

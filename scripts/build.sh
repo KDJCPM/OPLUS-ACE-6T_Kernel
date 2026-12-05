@@ -86,8 +86,8 @@ echo "  uname 后缀      : ${KERNEL_RELEASE}${KERNEL_SUFFIX_USER:+-$KERNEL_SUFF
 if [[ "$KSU_TYPE" == "ksunext" && "$SUSFS_ENABLE" != "true" ]]; then
   die "KernelSU Next 必须与 SUSFS 同时启用（Ksu Next 依赖 SUSFS 隐藏功能），SUSFS_ENABLE=${SUSFS_ENABLE}"
 fi
-if [[ "$KSU_TYPE" != "ksunext" && "$KSU_TYPE" != "ksu" && "$KSU_TYPE" != "none" ]]; then
-  die "KSU_TYPE 只能是 ksunext / ksu / none"
+if [[ "$KSU_TYPE" != "ksunext" && "$KSU_TYPE" != "bakasu" && "$KSU_TYPE" != "sukisu" && "$KSU_TYPE" != "ksu" && "$KSU_TYPE" != "none" ]]; then
+  die "KSU_TYPE 只能是 ksunext / bakasu / sukisu / ksu / none"
 fi
 
 mkdir -p "$BW"
@@ -218,6 +218,21 @@ case "$KSU_TYPE" in
     if [[ -f "$COMMON/drivers/kernelsu/apk_sign.c" ]]; then
       ( cd "$COMMON/drivers/kernelsu" && patch -p2 -N -F3 < "$PATCHES/misc/apk_sign.patch" ) || warn "apk_sign 补丁未应用（非致命）"
     fi
+    ;;
+  bakasu|sukisu)
+    # 参考 cctv18/oppo_oplus_realme_sm8850: 由于 SukiSU 长期未维护，
+    # sukisu 选项与 bakasu 使用同一套源码（BakaSU，前身 ReSukiSU），
+    # 且 BakaSU 管理器兼容 SukiSU Ultra 管理器。
+    if [[ "$KSU_TYPE" == "sukisu" ]]; then
+      warn "SukiSU Ultra 已长期未维护，按参考工程做法重定向到 BakaSU 源码（兼容 SukiSU 管理器）"
+    fi
+    log "配置 BakaSU（KernelSU 分支，内置 SUSFS inline hook 支持）..."
+    curl -LSs "https://raw.githubusercontent.com/Baka-SU/BakaSU/refs/heads/main/kernel/setup.sh" | bash -s main \
+      || die "BakaSU setup.sh 执行失败"
+    cd "$BW/KernelSU"
+    # 版本号: 提交数 + 30700（与参考工程一致），失败时回退
+    KSU_VERSION="$(expr "$(git rev-list --count main 2>/dev/null || echo 1)" + 30700 2>/dev/null)" || KSU_VERSION=30700
+    [[ "$KSU_VERSION" =~ ^[0-9]+$ ]] || KSU_VERSION=30700
     ;;
   ksu)
     curl -LSs "https://raw.githubusercontent.com/tiann/KernelSU/refs/heads/main/kernel/setup.sh" | bash -s main \
@@ -399,6 +414,10 @@ if [[ "$BBR_ENABLE" != "false" ]]; then
 fi
 
 # KernelSU / SUSFS 配置
+if [[ "$KSU_TYPE" == "bakasu" || "$KSU_TYPE" == "sukisu" ]]; then
+  # BakaSU 管理器里显示的版本全名格式（参考工程同样会写入此项）
+  cfg_add 'CONFIG_KSU_FULL_NAME_FORMAT="%TAG_NAME%-%COMMIT_SHA%@OPLUS-ACE-6T"'
+fi
 if [[ "$KSU_TYPE" != "none" ]]; then
   cfg_add "CONFIG_KSU=y"
 else
@@ -530,7 +549,17 @@ cp -a "$ROOT/AK3" "$AK3"
 cp out/arch/arm64/boot/Image "$AK3/Image"
 
 # 生成 AK3 描述信息
-if [[ "$KSU_TYPE" == "ksunext" ]]; then KSU_NAME="KernelSU-Next"; elif [[ "$KSU_TYPE" == "ksu" ]]; then KSU_NAME="KernelSU"; else KSU_NAME="none"; fi
+if [[ "$KSU_TYPE" == "ksunext" ]]; then
+  KSU_NAME="KernelSU-Next"
+elif [[ "$KSU_TYPE" == "bakasu" ]]; then
+  KSU_NAME="BakaSU"
+elif [[ "$KSU_TYPE" == "sukisu" ]]; then
+  KSU_NAME="SukiSU"
+elif [[ "$KSU_TYPE" == "ksu" ]]; then
+  KSU_NAME="KernelSU"
+else
+  KSU_NAME="none"
+fi
 BUILD_TIME="$(TZ='Asia/Shanghai' date +'%Y%m%d-%H%M%S')"
 BUILD_TIME_FMT="$(TZ='Asia/Shanghai' date +'%Y-%m-%d %H:%M:%S')"
 AK3_NAME="AK3_OP-ACE-6T_${ANDROID_VERSION}-${KERNEL_VERSION}.${SUB_VERSION}_${KSU_NAME}_SUSFS${SUSFS_ENABLE}_${BUILD_TIME}.zip"
