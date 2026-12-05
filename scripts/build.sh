@@ -488,10 +488,15 @@ KCFLAGS+=" -fdebug-prefix-map=$ROOT_REAL_PATH=."
 KCFLAGS+=" -fmacro-prefix-map=$ROOT_REAL_PATH=."
 KCFLAGS+=" -ffile-prefix-map=$ROOT_REAL_PATH=."
 KCFLAGS+=" -no-canonical-prefixes -O2 -pipe -Wno-error -fno-stack-protector"
-# 与 cctv18 参考工程一致：不生成 usr/include（省 1~2 分钟编译时间）。
-# 新版 susfs4oki 补丁会在 fs/exec.c 里调用 KernelSU-Next 的 preinit 接口，
-# 这里统一关闭 preinit，避免链接期未定义符号（KSU 侧缺 usr/include 时同样会关闭）。
-KCFLAGS+=" -DKSU_NO_PREINIT"
+# 与 cctv18 参考工程一致：本项目不主动生成 usr/include（省 1~2 分钟编译时间）。
+# 新版 susfs4oki 补丁会在 fs/exec.c 里调用 KernelSU 的 preinit 接口：
+#   - KernelSU-Next / 原版 KernelSU：缺 usr/include 时其 KSU 侧会关闭 preinit，
+#     因此内核侧也要定义 KSU_NO_PREINIT，避免链接期未定义符号；
+#   - BakaSU/SukiSU：其 Kbuild 会自动执行 headers_install 来启用 preinit，
+#     内核侧不能定义 KSU_NO_PREINIT（否则 preinit.c 会与静态内联定义冲突）。
+if [[ "$KSU_TYPE" == "ksunext" || "$KSU_TYPE" == "ksu" ]]; then
+  KCFLAGS+=" -DKSU_NO_PREINIT"
+fi
 KCFLAGS+=" -D__ANDROID_COMMON_KERNEL__"
 export KCFLAGS
 

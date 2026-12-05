@@ -96,6 +96,7 @@ Run [`46863398045`](https://github.com/KDJCPM/OPLUS-ACE-6T_Kernel/actions/runs/4
 | `ksu_type=ksunext` | **KernelSU Next（默认）**，来自 `pershoot/KernelSU-Next` 的 `dev-susfs` 分支，内置 SUSFS 支持，并附带 WildKSU / pershoot 管理器签名补丁 |
 | `ksu_type=bakasu` | **BakaSU**（前身 ReSukiSU，参考工程 cctv18 的默认分支），来自 `Baka-SU/BakaSU`；内置 SUSFS inline hook，并默认开启 `CONFIG_KSU_MULTI_MANAGER_SUPPORT`，兼容多管理器 |
 | `ksu_type=sukisu` | **SukiSU Ultra**：按参考工程做法重定向到 BakaSU 源码（SukiSU 长期未维护，BakaSU 管理器兼容 SukiSU Ultra 管理器），日志会给出提示 |
+| BakaSU 说明 | BakaSU 编译过程中会自动执行 `headers_install` 以启用 preinit；因此内核侧不定义 `KSU_NO_PREINIT`（与 KernelSU Next 的处理相反，脚本会自动区分） |
 | `ksu_type=ksu` | 原版 KernelSU（tiann/KernelSU，**实验性**：SUSFS 补丁与当前上游源码可能不兼容，脚本会自动回退为无 SUSFS 构建；需要 SUSFS 请用 `ksunext`） |
 | `ksu_type=none` | 不内置 KernelSU（仍可刷入后配合其他 root 方案） |
 | `susfs_enable=true` | 默认自动拉取 `cctv18/susfs4oki` 对应 `oki-android16-6.12` 分支的 SUSFS 补丁与源码，自动匹配内核版本 |
