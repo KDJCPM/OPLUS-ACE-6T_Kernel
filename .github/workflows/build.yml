@@ -216,6 +216,11 @@ jobs:
           - 网络增强: \`${{ inputs.net_ext }}\` / ADIOS: \`${{ inputs.adios_enable }}\` / LZ4: \`${{ inputs.lz4_enable }}\` / BBR: \`${{ inputs.bbr_enable }}\`
           - 编译时间: $(TZ=Asia/Shanghai date +'%Y-%m-%d %H:%M:%S')
 
+          ### 管理器下载
+          - BakaSU / SukiSU 管理器：https://github.com/Baka-SU/BakaSU/releases
+          - KernelSU Next 管理器：https://github.com/KernelSU-Next/KernelSU-Next/releases
+          - 原版 KernelSU 管理器：https://github.com/tiann/KernelSU/releases
+
           ### 安装
           1. 使用 [HorizonKernelFlasher](https://github.com/libxzr/HorizonKernelFlasher/releases) 或 KernelSU 管理器刷入 AK3 zip；
           2. 或进入 TWRP 等 Recovery 刷入；

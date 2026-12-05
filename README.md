@@ -48,6 +48,7 @@ Run [`46863398045`](https://github.com/KDJCPM/OPLUS-ACE-6T_Kernel/actions/runs/4
 | AK3 产物 | ✅ 约 20.1 MB（Image 41.6 MB + AnyKernel3），已自动发布到 Releases |
 | KernelSU Next 版本 | `33752`（pershoot dev-susfs 分支，随上游更新，以 AK3 构建信息为准） |
 | SUSFS | ✅ 自动获取 `cctv18/susfs4oki` `oki-android16-6.12` 补丁 |
+| BakaSU 管理器 | ✅ Run [`47476957584`](https://github.com/KDJCPM/OPLUS-ACE-6T_Kernel/actions/runs/47476957584)：`ksu_type=bakasu` 编译成功，AK3 构建信息为 `BakaSU 35304`；[Release `OPLUS-ACE-6T-20261205-122242`](https://github.com/KDJCPM/OPLUS-ACE-6T_Kernel/releases/tag/OPLUS-ACE-6T-20261205-122242)（配置校验 61/7/0、基线 0 回归） |
 | 自定义 SUSFS 源 | ✅ Run [`46863398045`](https://github.com/KDJCPM/OPLUS-ACE-6T_Kernel/actions/runs/46863398045)：输入栏填写 `susfs_repo=cctv18/susfs4oki`（简写）+ 留空 ref 自动探测，AK3 构建信息记录 `SUSFS 源: https://github.com/cctv18/susfs4oki#oki-android16-6.12@2ea91d1` |
 | 原版 KernelSU 变体 | ✅ Run [`46232120589`](https://github.com/KDJCPM/OPLUS-ACE-6T_Kernel/actions/runs/46232120589)：编译成功；SUSFS 补丁不兼容时自动回退为无 SUSFS（配置校验仍 61/7/0、基线 0 回归） |
 | “KSU Next 必须配 SUSFS”约束 | ✅ Run [`46231445317`](https://github.com/KDJCPM/OPLUS-ACE-6T_Kernel/actions/runs/46231445317) 选择 `ksunext` + 关闭 SUSFS，流水线按预期报错退出 |
