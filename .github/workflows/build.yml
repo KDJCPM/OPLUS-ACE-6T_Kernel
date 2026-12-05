@@ -19,6 +19,11 @@ on:
           - 'sukisu'
           - 'ksu'
           - 'none'
+      ksu_commit:
+        description: 'KernelSU 管理器版本 (commit 哈希 / tag / 分支; 留空=最新. 例: f49be695)'
+        required: false
+        type: string
+        default: ''
       susfs_enable:
         description: '是否启用 SUSFS (KernelSU Next 必须开启)'
         required: true
@@ -113,7 +118,7 @@ jobs:
         run: |
           echo "仓库: $GITHUB_REPOSITORY"
           echo "触发者: $GITHUB_ACTOR"
-          echo "KernelSU: ${{ inputs.ksu_type }} / SUSFS: ${{ inputs.susfs_enable }}"
+          echo "KernelSU: ${{ inputs.ksu_type }} (版本: ${{ inputs.ksu_commit || '最新' }}) / SUSFS: ${{ inputs.susfs_enable }}"
           echo "SUSFS 源: ${{ inputs.susfs_repo }} (ref=${{ inputs.susfs_ref }})"
           echo "Droidspaces: ${{ inputs.droidspaces_mode }}"
           df -h
@@ -145,6 +150,7 @@ jobs:
       - name: 构建内核 (6.12.38)
         env:
           KSU_TYPE: ${{ inputs.ksu_type }}
+          KSU_COMMIT: ${{ inputs.ksu_commit }}
           SUSFS_ENABLE: ${{ inputs.susfs_enable }}
           SUSFS_REPO: ${{ inputs.susfs_repo }}
           SUSFS_REF: ${{ inputs.susfs_ref }}
@@ -210,7 +216,7 @@ jobs:
 
           - 设备: 一加 ACE 6T (PLR110 / sm8845 / canoe)
           - 内核源码: OnePlusOSS @ \`${{ inputs.source_ref }}\`
-          - KernelSU: \`${{ inputs.ksu_type }}\` / SUSFS: \`${{ inputs.susfs_enable }}\`
+          - KernelSU: \`${{ inputs.ksu_type }}\` (版本: \`${{ inputs.ksu_commit || '最新' }}\`) / SUSFS: \`${{ inputs.susfs_enable }}\`
           - SUSFS 源: \`${{ inputs.susfs_repo }}\` @ \`${{ inputs.susfs_ref || 'auto' }}\`
           - Droidspaces 完整支持: \`${{ inputs.droidspaces_mode }}\` (CGROUP_DEVICE=\`${{ inputs.cgroup_device }}\`, CGROUP_PIDS=\`${{ inputs.cgroup_pids }}\`)
           - 网络增强: \`${{ inputs.net_ext }}\` / ADIOS: \`${{ inputs.adios_enable }}\` / LZ4: \`${{ inputs.lz4_enable }}\` / BBR: \`${{ inputs.bbr_enable }}\`

@@ -36,6 +36,9 @@ PATCHES="$ROOT/patches"
 CONFIGS="$ROOT/configs"
 
 KSU_TYPE="${KSU_TYPE:-ksunext}"
+# 指定内置 KernelSU 管理器源码的 commit/tag/分支（留空=跟随上游最新）
+KSU_COMMIT="${KSU_COMMIT:-}"
+KSU_COMMIT_RESOLVED=""
 SUSFS_ENABLE="${SUSFS_ENABLE:-true}"
 # SUSFS 补丁源（可通过 workflow 输入栏自定义）
 SUSFS_REPO="${SUSFS_REPO:-https://github.com/cctv18/susfs4oki}"
@@ -73,6 +76,7 @@ echo "  内核版本        : ${KERNEL_VERSION}.${SUB_VERSION}"
 echo "  内核源码        : ${SOURCE_OWNER}/${SOURCE_REPO}@${SOURCE_REF}"
 echo "  Droidspaces     : ${DROIDSPACES_MODE}"
 echo "  KernelSU        : ${KSU_TYPE}"
+echo "  KSU 版本锁定    : ${KSU_COMMIT:-最新(跟随上游)}"
 echo "  SUSFS           : ${SUSFS_ENABLE}"
 echo "  SUSFS 源        : ${SUSFS_REPO} (ref=${SUSFS_REF:-auto})"
 echo "  CGROUP_PIDS     : ${CGROUP_PIDS}"
@@ -88,6 +92,14 @@ if [[ "$KSU_TYPE" == "ksunext" && "$SUSFS_ENABLE" != "true" ]]; then
 fi
 if [[ "$KSU_TYPE" != "ksunext" && "$KSU_TYPE" != "bakasu" && "$KSU_TYPE" != "sukisu" && "$KSU_TYPE" != "ksu" && "$KSU_TYPE" != "none" ]]; then
   die "KSU_TYPE 只能是 ksunext / bakasu / sukisu / ksu / none"
+fi
+# 允许 commit 哈希 / tag / 分支名；禁止空白和 shell 特殊字符
+if [[ -n "$KSU_COMMIT" && ! "$KSU_COMMIT" =~ ^[A-Za-z0-9._/@-]+$ ]]; then
+  die "KSU_COMMIT 只能是 commit 哈希 / tag / 分支名（当前值: ${KSU_COMMIT}）"
+fi
+if [[ "$KSU_TYPE" == "none" && -n "$KSU_COMMIT" ]]; then
+  warn "ksu_type=none 时 KSU_COMMIT 将被忽略"
+  KSU_COMMIT=""
 fi
 
 mkdir -p "$BW"
@@ -128,6 +140,21 @@ apply_patch_besteffort() { # apply_patch_besteffort <file>
   else
     warn "补丁与当前源码不匹配（可能已内置/版本不同），整体跳过: $name"
   fi
+}
+
+# 校验 KernelSU 仓库是否切换到了用户指定的 commit/tag/分支
+check_ksu_pin() { # check_ksu_pin <期望ref(可为空)> <仓库目录>
+  local want="$1" dir="$2" have want_sha
+  [[ -z "$want" ]] && return 0
+  have="$(git -C "$dir" rev-parse HEAD 2>/dev/null || true)"
+  [[ -n "$have" ]] || die "无法读取 KernelSU 仓库 HEAD: $dir"
+  want_sha="$(git -C "$dir" rev-parse "${want}^{commit}" 2>/dev/null || true)"
+  if [[ -n "$want_sha" && "$want_sha" == "$have" ]]; then
+    KSU_COMMIT_RESOLVED="$(git -C "$dir" rev-parse --short=12 HEAD)"
+    ok "KernelSU 已锁定到指定版本: ${want} (${KSU_COMMIT_RESOLVED})"
+    return 0
+  fi
+  die "KernelSU 未能切换到指定版本 ${want}（当前 HEAD: ${have}），请检查 commit/tag/分支是否存在"
 }
 
 # =============================================================================
@@ -201,12 +228,22 @@ cd "$BW"
 KSU_VERSION=""
 case "$KSU_TYPE" in
   ksunext)
-    curl -LSs "https://raw.githubusercontent.com/pershoot/KernelSU-Next/refs/heads/dev-susfs/kernel/setup.sh" | bash -s dev-susfs \
+    KSU_REF="${KSU_COMMIT:-dev-susfs}"
+    if [[ -n "$KSU_COMMIT" ]]; then
+      log "KernelSU Next: 按指定版本构建 (${KSU_COMMIT})"
+    fi
+    curl -LSs "https://raw.githubusercontent.com/pershoot/KernelSU-Next/refs/heads/dev-susfs/kernel/setup.sh" | bash -s "$KSU_REF" \
       || die "KernelSU-Next setup.sh 执行失败"
     cd "$BW/KernelSU-Next"
-    rm -rf .git
-    KSU_VERSION="$(expr $(curl -sI "https://api.github.com/repos/pershoot/KernelSU-Next/commits?sha=dev&per_page=1" | grep -i "link:" | sed -n 's/.*page=\([0-9]*\)>; rel="last".*/\1/p') + 30000)" || KSU_VERSION=33497
+    check_ksu_pin "$KSU_COMMIT" "$BW/KernelSU-Next"
+    if [[ -n "$KSU_COMMIT" ]]; then
+      # 指定了版本: 用本地 git 历史计算版本号
+      KSU_VERSION="$(expr "$(git rev-list --count HEAD 2>/dev/null || echo 1)" + 30000 2>/dev/null)" || KSU_VERSION=33497
+    else
+      KSU_VERSION="$(expr $(curl -sI "https://api.github.com/repos/pershoot/KernelSU-Next/commits?sha=dev&per_page=1" | grep -i "link:" | sed -n 's/.*page=\([0-9]*\)>; rel="last".*/\1/p') + 30000)" || KSU_VERSION=33497
+    fi
     [[ "$KSU_VERSION" =~ ^[0-9]+$ ]] || KSU_VERSION=33497
+    [[ -n "$KSU_COMMIT" ]] || KSU_COMMIT_RESOLVED="$(git rev-parse --short=12 HEAD 2>/dev/null || true)"
     if [[ -f kernel/Kbuild ]]; then
       sed -i "s/KSU_VERSION_FALLBACK := 1/KSU_VERSION_FALLBACK := $KSU_VERSION/g" kernel/Kbuild
       KSU_GIT_TAG="$(curl -sL "https://api.github.com/repos/KernelSU-Next/KernelSU-Next/tags" | grep -o '"name": *"[^"]*"' | head -n 1 | sed 's/"name": "//;s/"//')"
@@ -214,6 +251,7 @@ case "$KSU_TYPE" in
         sed -i "s/KSU_VERSION_TAG_FALLBACK := v0.0.1/KSU_VERSION_TAG_FALLBACK := $KSU_GIT_TAG/g" kernel/Kbuild
       fi
     fi
+    rm -rf .git
     # 为 KernelSU Next 增加 WildKSU / pershoot 管理器签名支持
     if [[ -f "$COMMON/drivers/kernelsu/apk_sign.c" ]]; then
       ( cd "$COMMON/drivers/kernelsu" && patch -p2 -N -F3 < "$PATCHES/misc/apk_sign.patch" ) || warn "apk_sign 补丁未应用（非致命）"
@@ -227,21 +265,32 @@ case "$KSU_TYPE" in
       warn "SukiSU Ultra 已长期未维护，按参考工程做法重定向到 BakaSU 源码（兼容 SukiSU 管理器）"
     fi
     log "配置 BakaSU（KernelSU 分支，内置 SUSFS inline hook 支持）..."
-    curl -LSs "https://raw.githubusercontent.com/Baka-SU/BakaSU/refs/heads/main/kernel/setup.sh" | bash -s main \
+    curl -LSs "https://raw.githubusercontent.com/Baka-SU/BakaSU/refs/heads/main/kernel/setup.sh" | bash -s "${KSU_COMMIT:-main}" \
       || die "BakaSU setup.sh 执行失败"
     cd "$BW/KernelSU"
-    # 版本号: 提交数 + 30700（与参考工程一致），失败时回退
-    KSU_VERSION="$(expr "$(git rev-list --count main 2>/dev/null || echo 1)" + 30700 2>/dev/null)" || KSU_VERSION=30700
+    check_ksu_pin "$KSU_COMMIT" "$BW/KernelSU"
+    if [[ -n "$KSU_COMMIT" ]]; then
+      KSU_VERSION="$(expr "$(git rev-list --count HEAD 2>/dev/null || echo 1)" + 30700 2>/dev/null)" || KSU_VERSION=30700
+    else
+      KSU_VERSION="$(expr "$(git rev-list --count main 2>/dev/null || echo 1)" + 30700 2>/dev/null)" || KSU_VERSION=30700
+    fi
     [[ "$KSU_VERSION" =~ ^[0-9]+$ ]] || KSU_VERSION=30700
+    [[ -n "$KSU_COMMIT" ]] || KSU_COMMIT_RESOLVED="$(git rev-parse --short=12 HEAD 2>/dev/null || true)"
     ;;
   ksu)
-    curl -LSs "https://raw.githubusercontent.com/tiann/KernelSU/refs/heads/main/kernel/setup.sh" | bash -s main \
+    curl -LSs "https://raw.githubusercontent.com/tiann/KernelSU/refs/heads/main/kernel/setup.sh" | bash -s "${KSU_COMMIT:-main}" \
       || die "KernelSU setup.sh 执行失败"
     cd "$BW/KernelSU"
-    rm -rf .git
-    KSU_VERSION="$(expr $(curl -sI "https://api.github.com/repos/tiann/KernelSU/commits?sha=main&per_page=1" | grep -i "link:" | sed -n 's/.*page=\([0-9]*\)>; rel="last".*/\1/p') + 30000)" || KSU_VERSION=30000
+    check_ksu_pin "$KSU_COMMIT" "$BW/KernelSU"
+    if [[ -n "$KSU_COMMIT" ]]; then
+      KSU_VERSION="$(expr "$(git rev-list --count HEAD 2>/dev/null || echo 1)" + 30000 2>/dev/null)" || KSU_VERSION=30000
+    else
+      KSU_VERSION="$(expr $(curl -sI "https://api.github.com/repos/tiann/KernelSU/commits?sha=main&per_page=1" | grep -i "link:" | sed -n 's/.*page=\([0-9]*\)>; rel="last".*/\1/p') + 30000)" || KSU_VERSION=30000
+    fi
     [[ "$KSU_VERSION" =~ ^[0-9]+$ ]] || KSU_VERSION=30000
+    [[ -n "$KSU_COMMIT" ]] || KSU_COMMIT_RESOLVED="$(git rev-parse --short=12 HEAD 2>/dev/null || true)"
     sed -i "s/DKSU_VERSION=16/DKSU_VERSION=${KSU_VERSION}/" kernel/Kbuild 2>/dev/null || true
+    rm -rf .git
     ;;
   none)
     ok "不集成 KernelSU"
@@ -259,7 +308,7 @@ fi
 if [[ -d "$COMMON/drivers" && ! -e "$BW/drivers" ]]; then
   ln -sfn common/drivers "$BW/drivers"
 fi
-ok "KernelSU 配置完成 (版本: ${KSU_VERSION:-none})"
+ok "KernelSU 配置完成 (版本: ${KSU_VERSION:-none}, 提交: ${KSU_COMMIT_RESOLVED:-未知})"
 
 # =============================================================================
 # 4. SUSFS 补丁 (自动获取)
@@ -575,6 +624,7 @@ cat > "$AK3/ak3-build-info.txt" <<EOF
 源码            : ${SOURCE_OWNER}/${SOURCE_REPO}@${SOURCE_REF}
 编译时间        : ${BUILD_TIME_FMT}
 KernelSU        : ${KSU_NAME} ${KSU_VERSION:-}
+KSU 提交        : ${KSU_COMMIT_RESOLVED:-未知}${KSU_COMMIT:+ (按输入锁定: ${KSU_COMMIT})}
 SUSFS           : ${SUSFS_ENABLE}
 SUSFS 源        : ${SUSFS_DESC:-未启用}
 Droidspaces     : ${DROIDSPACES_MODE}

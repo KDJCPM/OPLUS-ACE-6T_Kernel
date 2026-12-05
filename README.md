@@ -99,6 +99,7 @@ Run [`46863398045`](https://github.com/KDJCPM/OPLUS-ACE-6T_Kernel/actions/runs/4
 | `ksu_type=bakasu` | **BakaSU**（前身 ReSukiSU，参考工程 cctv18 的默认分支），来自 `Baka-SU/BakaSU`；内置 SUSFS inline hook，并默认开启 `CONFIG_KSU_MULTI_MANAGER_SUPPORT`，兼容多管理器 |
 | `ksu_type=sukisu` | **SukiSU Ultra**：按参考工程做法重定向到 BakaSU 源码（SukiSU 长期未维护，BakaSU 管理器兼容 SukiSU Ultra 管理器），日志会给出提示 |
 | BakaSU 说明 | BakaSU 编译过程中会自动执行 `headers_install` 以启用 preinit；因此内核侧不定义 `KSU_NO_PREINIT`（与 KernelSU Next 的处理相反，脚本会自动区分） |
+| **KSU 版本锁定** | 通过输入栏 `ksu_commit` 指定内置管理器的 commit/tag/分支，留空=最新。等价于手工执行：<br>`git clone https://github.com/tiann/KernelSU.git KernelSU && cd KernelSU && git checkout f49be695`<br>支持所有 `ksu_type`：脚本会把该 ref 作为 setup.sh 的 checkout 目标，并**校验 HEAD 确实等于该版本**（不存在/切换失败会直接报错）。实际提交会写入 AK3 构建信息 `KSU 提交` 字段 |
 | `ksu_type=ksu` | 原版 KernelSU（tiann/KernelSU，**实验性**：SUSFS 补丁与当前上游源码可能不兼容，脚本会自动回退为无 SUSFS 构建；需要 SUSFS 请用 `ksunext`） |
 | `ksu_type=none` | 不内置 KernelSU（仍可刷入后配合其他 root 方案） |
 | `susfs_enable=true` | 默认自动拉取 `cctv18/susfs4oki` 对应 `oki-android16-6.12` 分支的 SUSFS 补丁与源码，自动匹配内核版本 |
@@ -118,6 +119,7 @@ Run [`46863398045`](https://github.com/KDJCPM/OPLUS-ACE-6T_Kernel/actions/runs/4
 | 输入 | 默认 | 说明 |
 |---|---|---|
 | `ksu_type` | `ksunext` | KernelSU 管理器：`ksunext`(KernelSU Next) / `bakasu`(BakaSU) / `sukisu`(SukiSU，重定向到 BakaSU) / `ksu`(原版) / `none` |
+| `ksu_commit` | 空（最新） | **KernelSU 管理器版本锁定**：填写 commit 哈希 / tag / 分支，即内置该指定版本的 KSU；留空则跟随上游最新。例：`f49be695` |
 | `susfs_enable` | `true` | 是否启用 SUSFS（`ksunext` 必须开启；`bakasu`/`sukisu`/`ksu`/`none` 可关闭，BakaSU 关闭时自动使用 tracepoint hook 模式） |
 | `susfs_repo` | `https://github.com/cctv18/susfs4oki` | **SUSFS 源仓库**：支持完整 URL / `owner/repo` 简写 / 本地镜像路径，可换成任意含 `kernel_patches` 的 SUSFS 源 |
 | `susfs_ref` | 空（自动） | SUSFS 源分支/标签/commit；留空或 `auto` 时自动探测 `oki-android16-6.12` → `oki-6.12` → `android16-6.12` → `main` → `master` → 默认分支 |
