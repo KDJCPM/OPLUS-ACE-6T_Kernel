@@ -87,8 +87,10 @@ echo "  LZ4/zstd        : ${LZ4_ENABLE} (源码已内置时自动跳过补丁)"
 echo "  BBR             : ${BBR_ENABLE}"
 echo "  uname 后缀      : ${KERNEL_RELEASE}${KERNEL_SUFFIX_USER:+-$KERNEL_SUFFIX_USER}"
 
-if [[ "$KSU_TYPE" == "ksunext" && "$SUSFS_ENABLE" != "true" ]]; then
-  die "KernelSU Next 必须与 SUSFS 同时启用（Ksu Next 依赖 SUSFS 隐藏功能），SUSFS_ENABLE=${SUSFS_ENABLE}"
+# SURFS 为可选项：KernelSU Next / BakaSU 等在关闭 SUSFS 时分别使用 tracepoint /
+# 自身默认 hook 模式（本内核已启用 CONFIG_KPROBES/KRETPROBES）。
+if [[ "$SUSFS_ENABLE" != "true" ]]; then
+  warn "未启用 SUSFS：将按各管理器的非 SUSFS 模式构建（KernelSU Next→tracepoint hook，BakaSU→tracepoint hook）"
 fi
 if [[ "$KSU_TYPE" != "ksunext" && "$KSU_TYPE" != "bakasu" && "$KSU_TYPE" != "sukisu" && "$KSU_TYPE" != "ksu" && "$KSU_TYPE" != "none" ]]; then
   die "KSU_TYPE 只能是 ksunext / bakasu / sukisu / ksu / none"

@@ -53,7 +53,6 @@ Run [`46863398045`](https://github.com/KDJCPM/OPLUS-ACE-6T_Kernel/actions/runs/4
 | SukiSU 选项 / 无 SUSFS 模式 | ✅ Run [`47478387988`](https://github.com/KDJCPM/OPLUS-ACE-6T_Kernel/actions/runs/47478387988)：`ksu_type=sukisu`（重定向 BakaSU）+ `susfs_enable=false`（自动走 BakaSU tracepoint hook）编译成功，AK3 为 `SukiSU_SUSFSfalse`；[Release `OPLUS-ACE-6T-20261205-124353`](https://github.com/KDJCPM/OPLUS-ACE-6T_Kernel/releases/tag/OPLUS-ACE-6T-20261205-124353) |
 | 自定义 SUSFS 源 | ✅ Run [`46863398045`](https://github.com/KDJCPM/OPLUS-ACE-6T_Kernel/actions/runs/46863398045)：输入栏填写 `susfs_repo=cctv18/susfs4oki`（简写）+ 留空 ref 自动探测，AK3 构建信息记录 `SUSFS 源: https://github.com/cctv18/susfs4oki#oki-android16-6.12@2ea91d1` |
 | 原版 KernelSU 变体 | ✅ Run [`46232120589`](https://github.com/KDJCPM/OPLUS-ACE-6T_Kernel/actions/runs/46232120589)：编译成功；SUSFS 补丁不兼容时自动回退为无 SUSFS（配置校验仍 61/7/0、基线 0 回归） |
-| “KSU Next 必须配 SUSFS”约束 | ✅ Run [`46231445317`](https://github.com/KDJCPM/OPLUS-ACE-6T_Kernel/actions/runs/46231445317) 选择 `ksunext` + 关闭 SUSFS，流水线按预期报错退出 |
 
 > 说明：`lz4 1.10.0 / zstd 1.5.7` 补丁在当前内核源码中**已内置**，脚本会自动识别并整体跳过
 > （日志中会看到 `[WARN] 补丁与当前源码不匹配……整体跳过`，属正常现象）。
@@ -105,7 +104,7 @@ Run [`46863398045`](https://github.com/KDJCPM/OPLUS-ACE-6T_Kernel/actions/runs/4
 | `ksu_type=none` | 不内置 KernelSU（仍可刷入后配合其他 root 方案） |
 | `susfs_enable=true` | 默认自动拉取 `cctv18/susfs4oki` 对应 `oki-android16-6.12` 分支的 SUSFS 补丁与源码，自动匹配内核版本 |
 | **SUSFS 源自定义** | 工作流输入栏 `susfs_repo` / `susfs_ref` 可指定任意 SUSFS 源：<br>• `susfs_repo=https://github.com/owner/repo`（或 `owner/repo` 简写、本地镜像路径）<br>• `susfs_ref` 指定分支/标签/commit；留空自动探测 `oki-android16-6.12` → `oki-6.12` → `android16-6.12` → `main` → `master` → 默认分支<br>• 脚本会在源仓库的 `kernel_patches/` 中自动定位适配 6.12 的 `50_add_susfs_*.patch`，并记录实际使用的 `仓库#ref@commit` 到 AK3 构建信息中 |
-| 约束 | **选择 `ksunext` 时必须同时开启 SUSFS**，否则工作流直接报错退出（脚本前置校验） |
+| SUSFS 可选 | `susfs_enable` 可独立开关（默认开启）。关闭时各管理器自动使用非 SUSFS 模式：<br>• `ksunext`：KernelSU Next 使用 tracepoint hook（依赖 `CONFIG_KPROBES`，内核已启用）<br>• `bakasu`/`sukisu`：BakaSU 使用 tracepoint hook（Kconfig 默认 choice）<br>• `ksu`：原版 KernelSU 按自带 hook 方式构建 |
 
 > SUSFS 为**自动获取**：脚本按 `android16` + `6.12` 自动选择补丁，无需手工指定版本。
 
@@ -121,7 +120,7 @@ Run [`46863398045`](https://github.com/KDJCPM/OPLUS-ACE-6T_Kernel/actions/runs/4
 |---|---|---|
 | `ksu_type` | `ksunext` | KernelSU 管理器：`ksunext`(KernelSU Next) / `bakasu`(BakaSU) / `sukisu`(SukiSU，重定向到 BakaSU) / `ksu`(原版) / `none` |
 | `ksu_commit` | 空（最新） | **KernelSU 管理器版本锁定**：填写 commit 哈希 / tag / 分支，即内置该指定版本的 KSU；留空则跟随上游最新。例：`f49be695` |
-| `susfs_enable` | `true` | 是否启用 SUSFS（`ksunext` 必须开启；`bakasu`/`sukisu`/`ksu`/`none` 可关闭，BakaSU 关闭时自动使用 tracepoint hook 模式） |
+| `susfs_enable` | `true` | 是否启用 SUSFS（对所有管理器均为可选项；关闭后自动使用对应管理器的非 SUSFS hook 模式） |
 | `susfs_repo` | `https://github.com/cctv18/susfs4oki` | **SUSFS 源仓库**：支持完整 URL / `owner/repo` 简写 / 本地镜像路径，可换成任意含 `kernel_patches` 的 SUSFS 源 |
 | `susfs_ref` | 空（自动） | SUSFS 源分支/标签/commit；留空或 `auto` 时自动探测 `oki-android16-6.12` → `oki-6.12` → `android16-6.12` → `main` → `master` → 默认分支 |
 | `droidspaces_mode` | `full` | `full` 开启完整要求；`false` 不集成 Droidspaces 补丁 |

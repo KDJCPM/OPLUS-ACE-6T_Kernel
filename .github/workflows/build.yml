@@ -3,7 +3,7 @@ name: 一加 ACE 6T (sm8845) 内核构建 6.12.38
 # 说明:
 #   - 本工作流只使用 GitHub Actions 云端编译，不需要本地环境；
 #   - 产物为 AnyKernel3 刷机包（含 boot 内核 Image + 完整配置校验报告）；
-#   - KernelSU Next 为可选项，但开启时必须同时开启 SUSFS。
+#   - KernelSU Next / BakaSU / SukiSU / 原版 KernelSU 均为可选项，SUSFS 可独立开关。
 
 on:
   workflow_dispatch:
@@ -25,7 +25,7 @@ on:
         type: string
         default: ''
       susfs_enable:
-        description: '是否启用 SUSFS (KernelSU Next 必须开启)'
+        description: '是否启用 SUSFS'
         required: true
         type: boolean
         default: true
