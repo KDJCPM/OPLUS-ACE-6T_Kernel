@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
     inputs:
       notice:
-       description: '原版KSU的管理器请使用 “https://github.com/tiann/KernelSU/actions/runs/48559248751” 工作流编译产物'
+       description: '原版KSU的管理器默认版本请使用 “https://github.com/tiann/KernelSU/actions/workflows/build-manager.yml” 工作流编译产物 #5420~#5647'
        required: false
        type: boolean
        default: true
