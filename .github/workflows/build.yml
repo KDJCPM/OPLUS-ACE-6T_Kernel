@@ -10,6 +10,9 @@ on:
     inputs:
       notice:
        description: '原版KSU的管理器请使用 “https://github.com/tiann/KernelSU/actions/runs/48559248751” 工作流编译产物'
+       required: false
+       type: boolean
+       default: true
       ksu_type:
         description: 'KernelSU 管理器 (ksunext=KernelSU Next / bakasu=BakaSU / sukisu=SukiSU(重定向到BakaSU) / ksu=原版 / none=无内置)'
         required: true
